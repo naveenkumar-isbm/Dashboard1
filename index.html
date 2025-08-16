@@ -1,0 +1,694 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Last 12 Month Incorporation</title>
+
+<!-- Fonts -->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<!-- Libraries (UMD so it runs from file://). Plotly+html2canvas are optional for chart/export. -->
+<script src="https://cdn.plot.ly/plotly-2.32.0.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+
+<style>
+  :root { --bg:#ffffff; --card:#f6f8fb; --text:#12365a; --muted:#5b7a99; --accent:#1d4e89; --accent-2:#2283c3; --grid:#d9e2ef; --border:#e6eef7; --shadow:0 8px 30px rgba(18,54,90,.08); }
+  .dark { --bg:#0b1a2b; --card:#0f233a; --text:#e8f1fb; --muted:#a8c1da; --accent:#7cc2ff; --accent-2:#2a82c4; --grid:#1b3856; --border:#16314c; --shadow:0 8px 30px rgba(0,0,0,.35); }
+  *{box-sizing:border-box}
+  body{margin:0;padding:0;background:var(--bg);color:var(--text);font-family:'Inter',system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+  .wrap{max-width:1100px;margin:24px auto;padding:16px}
+  .header{display:grid;grid-template-columns:1fr auto;align-items:center;gap:12px;margin-bottom:8px}
+  .title{display:flex;flex-direction:column;gap:6px}
+  .title-line{display:flex;align-items:baseline;gap:10px;font-size:24px;font-weight:700;letter-spacing:.2px}
+  .clock{font-size:12px;color:var(--muted);white-space:nowrap}
+  .subheading{font-size:13px;color:var(--muted);min-height:18px}
+  .right{display:flex;flex-wrap:nowrap;align-items:center;gap:10px; position:relative}
+  .global-search{min-width:260px}
+  input[type="text"].input, .btn, .dd-btn{appearance:none;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:8px 12px;outline:none}
+  .btn{cursor:pointer}
+  .btn:hover{filter:brightness(0.98)}
+  .toggle{position:relative;width:60px;height:32px;background:var(--card);border:1px solid var(--border);border-radius:999px;cursor:pointer}
+  .toggle .knob{position:absolute;top:2px;left:2px;width:28px;height:28px;background:var(--accent);border-radius:999px;transition:transform .25s ease}
+  .toggle.active .knob{transform:translateX(28px)}
+  .logo a{display:inline-flex;align-items:center;justify-content:center}
+  .logo img{height:28px;width:auto;display:block}
+
+  .card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:16px;box-shadow:var(--shadow);position:relative}
+  .filters{display:flex; gap:12px; align-items:stretch; flex-wrap:wrap; margin:10px 0 14px 0; overflow:visible; padding-bottom:2px}
+  .filters .dd{flex:1 1 240px; min-width:180px}
+  .filters .dd-btn{width:100%; display:flex; align-items:center; justify-content:space-between; white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  .dd{position:relative}
+  .dd-panel{position:absolute;z-index:30;left:0;right:0;top:calc(100% + 6px);background:var(--bg);border:1px solid var(--border);border-radius:12px;box-shadow:var(--shadow);padding:8px;display:none}
+  .dd.open .dd-panel{display:block}
+  .dd-search{width:100%; margin-bottom:8px}
+  .dd-selected{width:100%; margin-top:8px; font-size:12px; color:var(--muted); background:var(--card)}
+  .dd-list{max-height:280px; overflow:auto; border:1px solid var(--border); border-radius:10px}
+  .dd-item{padding:8px 10px; cursor:pointer; display:flex; align-items:center; gap:8px}
+  .dd-item:hover{background:var(--card)}
+  .dd-actions{display:flex; justify-content:flex-end; gap:8px; margin-top:8px}
+
+  .uploader{position:absolute;top:8px;left:8px;z-index:25;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+  .uploader input{display:none}
+  .file-info{font-size:12px;color:var(--muted)}
+
+  .status { display:none }
+
+  /* Hide Plotly built-in modebar */
+  .modebar{display:none!important}
+
+  .gs-panel{position:absolute; z-index:40; left:0; right:0; top:calc(100% + 6px); background:var(--bg); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); display:none; padding:6px; max-height:280px; overflow:auto}
+  .gs-panel.open{display:block}
+  .gs-section-title{font-size:11px; color:var(--muted); padding:6px 8px}
+  .gs-item{padding:8px 10px; cursor:pointer; display:flex; align-items:center; justify-content:space-between; gap:8px}
+  .gs-item:hover{background:var(--card)}
+  .gs-key{font-weight:600}
+  .gs-value{white-space:nowrap; overflow:hidden; text-overflow:ellipsis}
+
+  body.fs-active{overflow:hidden}
+  body.fs-active .wrap{max-width:100vw;width:100vw;height:100vh;margin:0;padding:12px;display:flex;flex-direction:column}
+  body.fs-active .card{flex:1 1 auto; height:auto; display:grid; grid-template-rows:minmax(0,1fr); gap:8px; overflow:hidden}
+  body.fs-active #chart{width:100vw}
+
+  /* Footer layout: centered links; right-aligned actions; centered copyright on 2nd line */
+  .footer{display:flex; flex-direction:column; gap:2px; align-items:center; justify-content:center; margin-top:12px; font-size:12px; color:var(--muted); text-align:center; position:relative}
+  .footer-bar{ position:relative; display:flex; align-items:center; justify-content:center; min-height:34px; width:100%; }
+  .footer-links{ display:flex; gap:16px; white-space:nowrap; }
+  .footer-actions{ position:absolute; right:0; top:50%; transform:translateY(-50%); display:flex; gap:8px; }
+  .footer-copy{ font-size:12px; color:var(--muted); margin-top:0; text-align:center; width:100%; }
+  .linklike{cursor:pointer; text-decoration:underline; color:var(--accent)}
+  .linklike:hover{filter:brightness(0.9)}
+  .btn{border:1px solid var(--border); background:var(--bg); color:var(--text); border-radius:10px; padding:6px 12px; font-size:12px; cursor:pointer}
+</style>
+</head>
+<body>
+  <div class="wrap" id="app">
+    <div class="header">
+      <div class="title">
+        <div class="title-line">
+          <span class="prefix">Last 12 Month Incorporation</span>
+          <span class="clock" id="clock"></span>
+        </div>
+        <div class="subheading" id="subheading"></div>
+      </div>
+      <div class="right" id="rightControls">
+        <div style="position:relative; display:flex; align-items:center; width:280px;">
+          <input id="globalSearch" class="input global-search" type="text" placeholder="Search all values…" />
+          <div id="globalSuggestions" class="gs-panel"></div>
+        </div>
+        <div class="toggle" id="themeToggle" title="Toggle light/dark"><div class="knob"></div></div>
+        <div class="logo"><a href="https://probe42.in/" target="_blank" rel="noopener"><img src="https://probe42.in/assets/images/probe42-logo.png" alt="Probe42" /></a></div>
+      </div>
+    </div>
+
+    <!-- Filters right below header -->
+    <div id="filters" class="filters"><!-- dynamic --></div>
+
+    <div class="card" id="card">
+      <label class="uploader" title="Load Excel (.xlsx) or CSV">
+        <input type="file" id="fileInput" accept=".xlsx,.xls,.csv" />
+        <span>📄 Load File</span>
+        <span class="file-info" id="fileInfo"></span>
+      </label>
+
+      <!-- Chart -->
+      <div id="chart" style="height:480px; margin-top:2px"></div>
+    </div>
+
+    <!-- Footer -->
+    <div class="footer">
+      <div class="footer-bar">
+        <div class="footer-links">
+          <span class="linklike" id="btnDisclaimer">Disclaimer</span>
+          <span class="linklike" id="btnPrivacy">Privacy</span>
+          <span class="linklike" id="btnContact">Contact</span>
+        </div>
+        <div class="footer-actions">
+          <button id="dlBtn" class="btn" title="Download screen as PNG">⬇ PNG</button>
+          <button id="fsBtn2" class="btn" title="Toggle fullscreen">⤢ Fullscreen</button>
+          <button id="resetBtn" class="btn" title="Reset all filters">Reset</button>
+        </div>
+      </div>
+      <div class="footer-copy">Copyright © <span id="currentYear"></span> Probe Information Services. All rights reserved.</div>
+    </div>
+
+  </div>
+
+  <!-- Modals -->
+  <div class="modal" id="modalDisclaimer" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="disclaimerTitle">
+      <div class="modal-header" id="disclaimerTitle">Disclaimer</div>
+      <div class="modal-body">
+        <p>Information is compiled from sources believed reliable and provided for registered user use only. No resale or redistribution permitted. Probe is not responsible for errors or omissions.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-close" data-close="#modalDisclaimer">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="modalPrivacy" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="privacyTitle">
+      <div class="modal-header" id="privacyTitle">PRIVACY POLICY</div>
+      <div class="modal-body">
+        <p>Probe may collect minimal personal information to enable services and monitor usage. Data is secured with standard practices. For issues: support@probe42.in.</p>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-close" data-close="#modalPrivacy">Close</button>
+      </div>
+    </div>
+  </div>
+  <div class="modal" id="modalContact" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="contactTitle">
+      <div class="modal-header" id="contactTitle">Contact Us</div>
+      <div class="modal-body">
+        <p>Email: <strong>support@probe42.in</strong></p>
+        <p>Phone (toll free): <strong>1800 12000 4242</strong></p>
+      </div>
+      <div class="modal-footer">
+        <button class="modal-close" data-close="#modalContact">Close</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ---------- Robust XLSX loader (on-demand) ----------
+  function loadScript(url, timeoutMs=12000){
+    return new Promise((resolve,reject)=>{
+      const s=document.createElement('script');
+      let done=false;
+      const t=setTimeout(()=>{ if(!done){ done=true; s.remove(); reject(new Error('Timeout '+url)); }}, timeoutMs);
+      s.src=url; s.async=true; s.crossOrigin='anonymous'; s.referrerPolicy='no-referrer';
+      s.onload=()=>{ if(!done){ done=true; clearTimeout(t); resolve(); } };
+      s.onerror=()=>{ if(!done){ done=true; clearTimeout(t); reject(new Error('Failed '+url)); } };
+      document.head.appendChild(s);
+    });
+  }
+  async function ensureXLSX(){
+    if(window.XLSX && window.XLSX.read) return window.XLSX;
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/xlsx@0.20.3/dist/xlsx.full.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.20.3/xlsx.full.min.js',
+      'https://unpkg.com/xlsx@0.20.3/dist/xlsx.full.min.js',
+      'https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js'
+    ];
+    for(const u of urls){
+      try{ await loadScript(u); if(window.XLSX && window.XLSX.read) return window.XLSX; }catch(e){}
+    }
+    throw new Error('XLSX library could not be loaded from the network.');
+  }
+
+  // ---------- Helpers ----------
+  function getPlotConfig(){ return { responsive:true, displayModeBar:false, doubleClick:false, scrollZoom:false, editable:false, staticPlot:false }; }
+  function monthIso(y,m){ return String(y).padStart(4,'0')+'-'+String(m+1).padStart(2,'0')+'-01'; }
+  function tryParseExcelSerial(n){ const base=new Date(Date.UTC(1899,11,30)); const ms=n*86400000; const d=new Date(base.getTime()+ms); return d; }
+  function normalizeMonth(val){
+    if(!val && val!==0) return null;
+    if(val instanceof Date && !isNaN(val)) return monthIso(val.getFullYear(), val.getMonth());
+    if(typeof val==='number' && isFinite(val)){ const d=tryParseExcelSerial(val); if(!isNaN(d)) return monthIso(d.getUTCFullYear(), d.getUTCMonth()); }
+    const s=String(val).trim(); if(!s) return null;
+    let m=s.match(/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[-\s](\d{2,4})$/i);
+    if(m){ const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[1].slice(0,3)); let y=parseInt(m[2],10); if(y<100) y=2000+y; return monthIso(y,mon); }
+    m=s.match(/^(\d{4})[-\/.](\d{1,2})(?:[-\/.]\d{1,2})?$/); if(m){ const y=parseInt(m[1],10); const mon=parseInt(m[2],10)-1; if(mon>=0&&mon<12) return monthIso(y,mon); }
+    m=s.match(/^(\d{1,2})[-\/](Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[-\/](\d{2,4})$/i); if(m){ const y=(parseInt(m[3],10)<100?2000+parseInt(m[3],10):parseInt(m[3],10)); const mon=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'].indexOf(m[2].slice(0,3)); return monthIso(y,mon); }
+    const d=new Date(s); if(!isNaN(d)) return monthIso(d.getFullYear(), d.getMonth());
+    return null;
+  }
+  function uniqueSorted(arr){ return Array.from(new Set(arr.filter(v=> v!==null && v!==undefined && String(v).trim()!==''))).map(String).sort((a,b)=> a.localeCompare(b)); }
+  function getCSS(name){ return getComputedStyle(document.body).getPropertyValue(name).trim(); }
+  function formatCount(v){ const n=Number(v)||0; return Math.abs(n)>999 ? n.toLocaleString('en-US') : String(n); }
+
+  let ROWS=[];            // normalized rows: { Month_iso, Month_label, Count, ...filters }
+  let FILTER_KEYS=[];
+  let MONTH_KEYS=[];      // window of ISO keys
+  let GLOBAL_QUERY="";
+  const EXCLUDE_KEYS = ['sector'];
+
+  // Build a map from ISO -> most common original label ("as-is")
+  function originalLabelMap(rows){
+    const map = new Map();
+    const freq = new Map(); // iso -> {label -> count}
+    rows.forEach(r=>{
+      const iso=r.Month_iso, lbl=(r.Month_label||'').trim();
+      if(!iso || !lbl) return;
+      if(!freq.has(iso)) freq.set(iso, new Map());
+      const m=freq.get(iso);
+      m.set(lbl, (m.get(lbl)||0)+1);
+    });
+    freq.forEach((m,iso)=>{
+      let bestLabel='', bestCount=-1;
+      m.forEach((count,label)=>{ if(count>bestCount){ bestCount=count; bestLabel=label; } });
+      if(bestLabel) map.set(iso,bestLabel);
+    });
+    return map;
+  }
+
+  function labelsForKeys(keys, rows){
+    const m = originalLabelMap(rows);
+    const monTxt=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return keys.map(k=>{
+      if(m.has(k)) return m.get(k);
+      // fallback to derived Month-YY if no original label present
+      const [y,mm] = k.split('-').map(Number);
+      const d=new Date(y, (mm||1)-1, 1);
+      return monTxt[d.getMonth()]+'-'+String(d.getFullYear()).slice(-2);
+    });
+  }
+
+  function detectCountHeader(heads){
+    const lc=heads.map(h=> String(h).toLowerCase());
+    const candidates=['count','total','number','no of','no. of','companies','incorporations'];
+    for(let i=0;i<heads.length;i++){ if(candidates.some(c=> lc[i].includes(c))) return i; }
+    return -1;
+  }
+  function isMonthHeader(h){ return !!normalizeMonth(h); }
+
+  function normalizeFromLong(json){
+    if(!json||!json.length) return [];
+    const headers=Object.keys(json[0]);
+    const lc=headers.map(h=> String(h).toLowerCase());
+    const monthIdx = lc.findIndex(h=> ['month','mon','date','incorporation'].some(n=> h.includes(n)));
+    const countIdx = detectCountHeader(headers);
+    if(monthIdx<0) return [];
+    const rows=[];
+    for(const r of json){
+      const original = r[headers[monthIdx]];
+      const iso = normalizeMonth(original); if(!iso) continue;
+      const row={ Month_iso: iso, Month_label: String(original??''), Count: countIdx>=0 ? Number(r[headers[countIdx]] || 0) : 1 };
+      headers.forEach((h,i)=>{
+        if(i!==monthIdx && i!==countIdx){
+          const name=String(h).trim();
+          if(!isMonthHeader(h)) row[name]=String(r[h]??'');
+        }
+      });
+      rows.push(row);
+    }
+    return rows;
+  }
+
+  function normalizeFromWide(json){
+    if(!json||!json.length) return [];
+    const headers=Object.keys(json[0]);
+    const monthCols=headers.filter(h=> isMonthHeader(h));
+    if(!monthCols.length) return [];
+    const nonMonthCols=headers.filter(h=> !isMonthHeader(h));
+    const out=[];
+    for(const r of json){
+      monthCols.forEach(h=>{
+        const iso=normalizeMonth(h);
+        const v=Number(r[h]||0);
+        const row={ Month_iso: iso, Month_label: String(h), Count: v };
+        nonMonthCols.forEach(c=>{ row[String(c).trim()] = String(r[c]??''); });
+        out.push(row);
+      });
+    }
+    return out;
+  }
+
+  function computeWindowFromData(rows){
+    if(!rows.length) return null;
+    let max=null; for(const r of rows){ const [y,m]=r.Month_iso.split('-').map(Number); const d=new Date(y,m-1,1); if(!max||d>max) max=d; }
+    const keys=[];
+    const end=new Date(max.getFullYear(), max.getMonth(), 1);
+    for(let i=11;i>=0;i--){ const d=new Date(end); d.setMonth(d.getMonth()-i); keys.push(monthIso(d.getFullYear(), d.getMonth())); }
+    return { keys };
+  }
+
+  // selections + filtering
+  function currentSelections(){
+    const sels={};
+    for(const k of FILTER_KEYS){
+      const el=document.getElementById('sel_'+k);
+      if(!el) continue;
+      let arr=[];
+      try{ arr=JSON.parse(el.dataset.values||'[]'); }catch(e){};
+      if(Array.isArray(arr) && arr.length) sels[k]=arr.map(String);
+    }
+    return sels;
+  }
+  function rowMatchesGlobal(r){
+    if(!GLOBAL_QUERY) return true;
+    const q=GLOBAL_QUERY.toLowerCase();
+    return FILTER_KEYS.some(k=> String(r[k]||'').toLowerCase().includes(q));
+  }
+  function filterRows(baseRows, sels){
+    return baseRows.filter(r=> {
+      if(!rowMatchesGlobal(r)) return false;
+      for(const k of Object.keys(sels)){
+        const arr=sels[k]||[];
+        if(arr.length && !arr.includes(String(r[k]||''))) return false;
+      }
+      return true;
+    });
+  }
+  function eligibleValuesForKeyGivenSelections(key, sels){
+    const other=Object.assign({}, sels); delete other[key];
+    const eligible=filterRows(ROWS, other);
+    return uniqueSorted(eligible.map(r=> r[key]));
+  }
+  function recomputeOptions(){
+    const sels=currentSelections();
+    for(const k of FILTER_KEYS){
+      const other=Object.assign({}, sels); delete other[k];
+      const eligible=filterRows(ROWS, other);
+      const values=uniqueSorted(eligible.map(r=> r[k]));
+      const selEl=document.getElementById('sel_'+k);
+      if(selEl){
+        let cur=[]
+        try{ cur=JSON.parse(selEl.dataset.values||'[]'); }catch(e){ cur=[]; }
+        const next=cur.filter(v=> values.includes(String(v)));
+        if(next.length!==cur.length){ selEl.dataset.values=JSON.stringify(next); }
+      }
+      updateDropdownList(k, values);
+      updateDropdownButtonText(k);
+    }
+    updateGlobalSuggestionsPanel();
+    selectionsSubheading();
+  }
+  function selectionsSubheading(){
+    const sels=currentSelections();
+    const parts=[]; for(const k of FILTER_KEYS){ if(sels[k] && sels[k].length){ const arr=sels[k]; parts.push(arr.length>1 ? (k+' - <Multi>') : (k+' - '+arr[0])); } }
+    document.getElementById('subheading').textContent = parts.join(' | ');
+  }
+  function sumByMonth(rows){ const counts = Object.fromEntries(MONTH_KEYS.map(k=>[k,0])); for(const r of rows){ if(counts.hasOwnProperty(r.Month_iso)) counts[r.Month_iso] += Number(r.Count||0); } return MONTH_KEYS.map(k=> counts[k]||0); }
+
+  // Plotly layout
+  function computeLayout(){
+    const grid=getCSS('--grid'), text=getCSS('--text'), bg=getCSS('--bg');
+    return {
+      plot_bgcolor:bg, paper_bgcolor:bg,
+      margin:{t:24,r:24,b:64,l:24},
+      xaxis:{type:'category', showgrid:true, gridcolor:grid, tickfont:{color:text}, linecolor:grid, zeroline:false},
+      yaxis:{title:'', showgrid:true, gridcolor:grid, tickfont:{color:text}, linecolor:grid, zeroline:false, showticklabels:false},
+      showlegend:false, dragmode:false, hovermode:'closest', clickmode:'none'
+    };
+  }
+  function attachNoClickHandlers(){ const gd=document.getElementById('chart'); if(!gd) return; if(gd.removeAllListeners){ gd.removeAllListeners('plotly_click'); gd.removeAllListeners('plotly_doubleclick'); gd.removeAllListeners('plotly_selected'); gd.removeAllListeners('plotly_deselect'); } if(gd.on){ const swallow=(ev)=>{ if(ev && ev.event) ev.event.preventDefault(); return false; }; gd.on('plotly_click',swallow); gd.on('plotly_doubleclick',swallow); gd.on('plotly_selected',swallow); gd.on('plotly_deselect',swallow); } }
+
+  function render(){
+    const filtered=filterRows(ROWS, currentSelections());
+    const win = computeWindowFromData(filtered.length ? filtered : ROWS);
+    if(!win){ Plotly.react('chart', [], computeLayout(), getPlotConfig()); selectionsSubheading(); return; }
+    MONTH_KEYS = win.keys;
+    const xLabels = labelsForKeys(MONTH_KEYS, ROWS); // <-- use original labels "as-is"
+
+    const ys = sumByMonth(filtered.length ? filtered : ROWS);
+    const textLabels = ys.map(formatCount);
+    const color = getCSS('--accent-2');
+    const data=[{ type:'bar', x:xLabels, y:ys, text:textLabels, textposition:'outside', marker:{ color, line:{ width:0 } }, hovertemplate:'%{x}<br>%{text}<extra></extra>' }];
+
+    Plotly.react('chart', data, computeLayout(), getPlotConfig()).then(()=>{ attachNoClickHandlers(); selectionsSubheading(); if(document.fullscreenElement) applyChartHeightForFS(); });
+    recomputeOptions();
+  }
+
+  function autoFillLeftAndRender(changedKey){
+    const idx = FILTER_KEYS.indexOf(changedKey);
+    if(idx > 0){
+      const sels=currentSelections();
+      for(let j=0; j<idx; j++){
+        const k=FILTER_KEYS[j];
+        const vals=eligibleValuesForKeyGivenSelections(k, sels);
+        setDropdownValues(k, vals);
+      }
+    }
+    render();
+  }
+
+  function buildFilters(keys){
+    const keysFiltered = keys.filter(k => !EXCLUDE_KEYS.some(ex => ex.toLowerCase() === String(k).toLowerCase()));
+    const host=document.getElementById('filters'); host.innerHTML='';
+    FILTER_KEYS = keysFiltered.slice();
+    FILTER_KEYS.forEach(k=>{
+      const dd=document.createElement('div'); dd.className='dd'; dd.id='dd_'+k;
+      const btn=document.createElement('button'); btn.className='dd-btn'; btn.type='button'; btn.innerHTML=`<span>${k}: <strong id="seltext_${k}">All</strong></span><span>▾</span>`;
+      const panel=document.createElement('div'); panel.className='dd-panel';
+      const input=document.createElement('input'); input.type='text'; input.className='input dd-search'; input.placeholder='Search…'; input.id='q_'+k;
+      const list=document.createElement('div'); list.className='dd-list'; list.id='list_'+k;
+      const selectedBox=document.createElement('input'); selectedBox.type='text'; selectedBox.className='input dd-selected'; selectedBox.readOnly=true; selectedBox.placeholder='Selected: All'; selectedBox.id='selbox_'+k;
+      const actions=document.createElement('div'); actions.className='dd-actions'; actions.innerHTML = `<button class="btn" id="apply_${k}" type="button">Apply</button>`;
+      panel.appendChild(input); panel.appendChild(list); panel.appendChild(selectedBox); panel.appendChild(actions);
+      dd.appendChild(btn); dd.appendChild(panel);
+      host.appendChild(dd);
+      const selHidden=document.createElement('div'); selHidden.id='sel_'+k; selHidden.dataset.values='[]'; selHidden.style.display='none'; dd.appendChild(selHidden);
+      btn.addEventListener('click', ()=>{ document.querySelectorAll('.dd').forEach(x=>{ if(x!==dd) x.classList.remove('open'); }); dd.classList.toggle('open'); input.focus(); updateDropdownList(k); });
+      input.addEventListener('input', ()=> updateDropdownList(k));
+      actions.querySelector('#apply_'+k).addEventListener('click', ()=>{ dd.classList.remove('open'); });
+    });
+  }
+
+  function setDropdownValues(key, arr){
+    const holder=document.getElementById('sel_'+key); if(!holder) return;
+    const unique = Array.from(new Set((arr||[]).map(String)));
+    holder.dataset.values = JSON.stringify(unique);
+    updateDropdownButtonText(key);
+    const box=document.getElementById('selbox_'+key);
+    if(box){ box.value = unique.length ? ('Selected: '+unique.join(', ')) : 'Selected: All'; }
+  }
+
+  function updateDropdownButtonText(key){
+    const holder=document.getElementById('sel_'+key); if(!holder) return;
+    let arr=[]; try{ arr=JSON.parse(holder.dataset.values||'[]'); }catch(e){ arr=[]; }
+    const textEl=document.getElementById('seltext_'+key);
+    if(!textEl) return;
+    if(!arr.length) { textEl.textContent='All'; return; }
+    if(arr.length<=2){ textEl.textContent=arr.join(', '); return; }
+    textEl.textContent = arr.slice(0,2).join(', ') + ' +' + (arr.length-2);
+  }
+
+  function getEligibleValuesFor(key){
+    const sels=currentSelections(); const other=Object.assign({}, sels); delete other[key];
+    const eligible=filterRows(ROWS, other);
+    return uniqueSorted(eligible.map(r=> r[key]));
+  }
+
+  function updateDropdownList(key, precomputedValues){
+    const list=document.getElementById('list_'+key);
+    const q=(document.getElementById('q_'+key)?.value||'').toLowerCase();
+    const values=(precomputedValues||getEligibleValuesFor(key)).filter(v=> !q || String(v).toLowerCase().includes(q));
+    list.innerHTML='';
+    const selEl=document.getElementById('sel_'+key);
+    let selected=[]; try{ selected=JSON.parse(selEl.dataset.values||'[]'); }catch(e){ selected=[]; }
+    const isSelected=(v)=> selected.includes(String(v));
+
+    // "All" toggle
+    const addAll=document.createElement('div'); addAll.className='dd-item'; addAll.innerHTML=`<input type="checkbox" ${selected.length? '': 'checked'} /> <span>All</span>`;
+    addAll.addEventListener('click', ()=>{
+      setDropdownValues(key, []);
+      autoFillLeftAndRender(key);
+    });
+    list.appendChild(addAll);
+
+    values.forEach(v=> {
+      const it=document.createElement('div'); it.className='dd-item';
+      const checked = isSelected(v) ? 'checked' : '';
+      it.innerHTML = `<input type="checkbox" ${checked} /> <span>${String(v)}</span>`;
+      it.addEventListener('click', ()=>{
+        let cur=[]; try{ cur=JSON.parse(selEl.dataset.values||'[]'); }catch(err){ cur=[]; }
+        const sv=String(v);
+        if(cur.includes(sv)) cur = cur.filter(x=> x!==sv); else cur.push(sv);
+        setDropdownValues(key, cur);
+        autoFillLeftAndRender(key); // selections apply live; panel stays open
+      });
+      list.appendChild(it);
+    });
+  }
+
+  // ------- Global Suggestions (Universal filter dropdown) -------
+  function buildGlobalSuggestionsList(q){
+    if(!q) return [];
+    const sels=currentSelections();
+    const eligible=filterRows(ROWS, sels); // respect current selections
+    const lcq=q.toLowerCase();
+    const items=[]; // {key, value}
+    const seen=new Set();
+    FILTER_KEYS.forEach(k=>{
+      const vals=uniqueSorted(eligible.map(r=> r[k]));
+      vals.forEach(v=>{
+        const sv=String(v);
+        if(sv.toLowerCase().includes(lcq)){
+          const id=k+'||'+sv;
+          if(!seen.has(id)){ seen.add(id); items.push({key:k, value:sv}); }
+        }
+      });
+    });
+    return items.slice(0,100);
+  }
+
+  function updateGlobalSuggestionsPanel(){
+    const panel=document.getElementById('globalSuggestions');
+    const q=GLOBAL_QUERY;
+    panel.innerHTML='';
+    if(!q){ panel.classList.remove('open'); return; }
+    const items=buildGlobalSuggestionsList(q);
+    if(!items.length){ panel.classList.remove('open'); return; }
+
+    let lastKey=null;
+    items.forEach(it=>{
+      if(it.key!==lastKey){
+        const sec=document.createElement('div'); sec.className='gs-section-title'; sec.textContent=it.key;
+        panel.appendChild(sec);
+        lastKey=it.key;
+      }
+      const row=document.createElement('div'); row.className='gs-item';
+      row.innerHTML=`<span class=\"gs-value\">${it.value}</span><span class=\"gs-key\">${it.key}</span>`;
+      row.addEventListener('click', ()=>{
+        // Add selection for this key
+        const holder=document.getElementById('sel_'+it.key);
+        let cur=[]; try{ cur=JSON.parse(holder.dataset.values||'[]'); }catch(e){ cur=[]; }
+        if(!cur.includes(it.value)) cur.push(it.value);
+        setDropdownValues(it.key, cur);
+        panel.classList.remove('open');
+        autoFillLeftAndRender(it.key); // apply left-fill logic
+      });
+      panel.appendChild(row);
+    });
+    panel.classList.add('open');
+  }
+
+  // ---------- File Loading (Excel/CSV) ----------
+  document.getElementById('fileInput').addEventListener('change', async (e)=>{
+    try{
+      const file=e.target.files?.[0]; if(!file) return; document.getElementById('fileInfo').textContent=file.name;
+      const ext=(file.name.split('.').pop()||'').toLowerCase();
+      if(ext==='csv'){
+        const text=await file.text();
+        const rows=parseCSV(text);
+        await ingestRows(rows);
+        return;
+      }
+      // xlsx/xls path
+      try{
+        await ensureXLSX();
+      }catch(loadErr){
+        alert('XLSX library could not be loaded.\n\nIf your network blocks CDNs, please:\n• Allow one of: jsdelivr, cdnjs, unpkg, sheetjs.com\n• Or save your file as CSV and upload again.');
+        throw loadErr;
+      }
+      const data=await file.arrayBuffer();
+      const wb=XLSX.read(data,{type:'array'});
+      const ws=wb.Sheets[wb.SheetNames[0]]; // use first sheet by default
+      // IMPORTANT: raw:false gives "as-displayed" cell text (preserves month labels)
+      let rows = normalizeFromLong(XLSX.utils.sheet_to_json(ws,{defval:'', raw:false}));
+      if(!rows.length) rows = normalizeFromWide(XLSX.utils.sheet_to_json(ws,{defval:'', raw:false}));
+      if(!rows.length) throw new Error('Could not detect month and value columns.');
+      await ingestRows(rows);
+    }catch(err){ console.error(err); alert('Error while loading file: '+(err?.message||err)); }
+  });
+
+  function parseCSV(text){ const rows=[]; const lines=text.replace(/\r\n/g,'\n').replace(/\r/g,'\n').split(/\n+/).filter(Boolean); if(!lines.length) return rows; const headers=splitCSVLine(lines[0]); for(let i=1;i<lines.length;i++){ const cols=splitCSVLine(lines[i]); const obj={}; headers.forEach((h,idx)=> obj[h]=cols[idx]??'' ); rows.push(obj);} return rows; }
+  function splitCSVLine(line){ const out=[]; let cur=''; let inQ=false; for(let i=0;i<line.length;i++){ const ch=line[i]; if(ch==='"'){ if(inQ && line[i+1]=='"'){ cur+='"'; i++; } else { inQ=!inQ; } } else if(ch===',' && !inQ){ out.push(cur); cur=''; } else { cur+=ch; } } out.push(cur); return out; }
+
+  async function ingestRows(raw){
+    if(raw.length && !raw[0].Month_iso){ raw = normalizeFromLong(raw); if(!raw.length) raw = normalizeFromWide(raw); }
+    ROWS = raw.map(r=> ({...r, Count: Number(r.Count||0)}));
+    // derive filter keys = all keys except Month_iso, Month_label and Count
+    const sample=ROWS[0]||{}; const keys=Object.keys(sample).filter(k=> k!=='Month_iso' && k!=='Month_label' && k!=='Count');
+    buildFilters(keys);
+    // fill default lists (lists show all until user types/global-search)
+    FILTER_KEYS.forEach(k=> updateDropdownList(k, uniqueSorted(ROWS.map(r=> r[k]))));
+    const win = computeWindowFromData(ROWS);
+    if(!win){ alert('No valid Month data found.'); return; }
+    MONTH_KEYS=win.keys; render();
+  }
+
+  // ---------- Theme & Clock ----------
+  function setMode(mode){ if(mode==='dark') document.body.classList.add('dark'); else document.body.classList.remove('dark'); localStorage.setItem('probe_theme',mode); const knobHost=document.getElementById('themeToggle'); if(mode==='dark') knobHost.classList.add('active'); else knobHost.classList.remove('active'); render(); }
+  document.getElementById('themeToggle').addEventListener('click',()=>{ const dark=document.body.classList.toggle('dark'); setMode(dark?'dark':'light'); });
+  function pad2(n){ return String(n).padStart(2,'0'); }
+  function fmtClock(d){ const day=pad2(d.getDate()); const month=d.toLocaleString('en-GB',{ month:'long' }); const yyyy=d.getFullYear(); const hh=pad2(d.getHours()); const mm=pad2(d.getMinutes()); const ss=pad2(d.getSeconds()); return `${day} ${month} ${yyyy} ${hh}:${mm}:${ss}`; }
+  function startClock(){ const el=document.getElementById('clock'); function tick(){ el.textContent = fmtClock(new Date()); } tick(); setInterval(tick, 1000); }
+
+  // ---------- Fullscreen & Auto-height ----------
+  function computeFSChartHeight(){
+    const card = document.getElementById('card');
+    const chart = document.getElementById('chart');
+    if(!card || !chart) return 480;
+    const cs = getComputedStyle(card);
+    const padTop = parseFloat(cs.paddingTop)||0;
+    const padBottom = parseFloat(cs.paddingBottom)||0;
+    let target = Math.max(280, card.clientHeight - padTop - padBottom - 8);
+    return target;
+  }
+  function applyChartHeightForFS(){ const fs = !!document.fullscreenElement; document.body.classList.toggle('fs-active', fs); const chart = document.getElementById('chart'); if(!chart) return; if(fs){ const h = computeFSChartHeight(); chart.style.height = h + 'px'; } else { chart.style.height = '480px'; } if(window.Plotly && Plotly.Plots) Plotly.Plots.resize('chart'); }
+  async function enterFS(){ try{ await document.documentElement.requestFullscreen(); }catch(e){} }
+  async function exitFS(){ try{ await document.exitFullscreen(); }catch(e){} }
+  function toggleFS(){ if(document.fullscreenElement){ exitFS(); } else { enterFS(); } }
+  document.getElementById('fsBtn2').addEventListener('click', toggleFS);
+  document.addEventListener('fullscreenchange', ()=>{ const b=document.getElementById('fsBtn2'); if(document.fullscreenElement){ b.textContent='⤡ Normal screen'; } else { b.textContent='⤢ Fullscreen'; } applyChartHeightForFS(); });
+  window.addEventListener('resize', ()=>{ if(document.fullscreenElement) applyChartHeightForFS(); });
+  if(document.fonts && document.fonts.ready){ document.fonts.ready.then(()=>{ if(document.fullscreenElement) applyChartHeightForFS(); }); }
+
+  // ---------- Download Whole Screen as PNG ----------
+  document.getElementById('dlBtn').addEventListener('click', async ()=>{
+    try{
+      const target=document.querySelector('body');
+      const canvas=await html2canvas(target, {scale:2, useCORS:true, backgroundColor: getCSS('--bg')||'#ffffff'});
+      const url=canvas.toDataURL('image/png');
+      const a=document.createElement('a'); a.href=url; a.download='dashboard-screenshot.png'; a.click();
+    }catch(e){ console.warn(e); alert('Unable to export screen PNG.'); }
+  });
+
+  // ---------- Reset ----------
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    FILTER_KEYS.forEach(k=> setDropdownValues(k, []));
+    document.getElementById('globalSearch').value=''; GLOBAL_QUERY='';
+    document.getElementById('globalSuggestions').classList.remove('open');
+    document.querySelectorAll('.dd-search').forEach(inp=>{ inp.value=''; });
+    document.querySelectorAll('.dd').forEach(dd=> dd.classList.remove('open'));
+    render();
+  });
+
+  // ---------- Global Search ----------
+  const gsInput = document.getElementById('globalSearch');
+  const gsPanel = document.getElementById('globalSuggestions');
+  gsInput.addEventListener('input', (e)=>{
+    GLOBAL_QUERY = (e.target.value||'').trim();
+    recomputeOptions();
+  });
+  gsInput.addEventListener('focus', ()=> updateGlobalSuggestionsPanel());
+  document.addEventListener('click', (ev)=>{
+    const host=document.getElementById('rightControls');
+    if(!host.contains(ev.target)){ gsPanel.classList.remove('open'); }
+  });
+
+  // ---------- Footer modals ----------
+  function openModal(id){ document.querySelector(id).classList.add('open'); }
+  function closeModal(id){ document.querySelector(id).classList.remove('open'); }
+  document.getElementById('btnDisclaimer').addEventListener('click', ()=> openModal('#modalDisclaimer'));
+  document.getElementById('btnPrivacy').addEventListener('click', ()=> openModal('#modalPrivacy'));
+  document.getElementById('btnContact').addEventListener('click', ()=> openModal('#modalContact'));
+  document.querySelectorAll('.modal-close').forEach(btn=>{
+    btn.addEventListener('click', ()=>{
+      const id = btn.getAttribute('data-close');
+      if(id) closeModal(id);
+    });
+  });
+  document.querySelectorAll('.modal').forEach(mod=>{
+    mod.addEventListener('click', (e)=>{
+      if(e.target === mod){ mod.classList.remove('open'); }
+    });
+  });
+
+  // ---------- Init ----------
+  (function init(){
+    startClock();
+    const saved=localStorage.getItem('probe_theme')||'light'; setMode(saved);
+    if(window.Plotly){
+      Plotly.newPlot('chart',[{type:'bar',x:[],y:[], text:[], textposition:'outside'}],computeLayout(),getPlotConfig()).then(attachNoClickHandlers);
+      window.addEventListener('resize',()=> Plotly.Plots.resize('chart'));
+    }
+    const year = new Date().getFullYear();
+    const yel=document.getElementById('currentYear'); if(yel) yel.textContent = year;
+  })();
+
+  // Basic self-tests
+  (function selfTests(){ try{
+    console.assert(!!normalizeMonth('Aug-24'),'parse Aug-24');
+    console.assert(normalizeMonth('2024-08')==='2024-08-01','parse 2024-08');
+    console.assert(normalizeMonth(new Date(2025,0,2))==='2025-01-01','parse Date object');
+    console.assert(normalizeMonth('01-Aug-24')==='2024-08-01','parse 01-Aug-24');
+  }catch(e){ console.warn('Self-tests:',e);} })();
+</script>
+</body>
+</html>
